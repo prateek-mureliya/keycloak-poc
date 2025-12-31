@@ -1,0 +1,41 @@
+name: keycloak
+services:
+    backend-db:
+        image: mysql:${MYSQL_VERSION}
+        ports:
+            - "3306:3306"
+        volumes:
+            - db_vol:/var/lib/mysql
+        networks:
+            - backend_net
+        environment:
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+            MYSQL_DATABASE: ${MYSQL_DATABASE}
+            MYSQL_USER: ${MYSQL_USER}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    auth-server:
+        image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+        command: ["start-dev", "--import-realm"]
+        ports:
+            - "8181:8080"
+        volumes:
+            - server_vol:/opt/keycloak/data/import/
+        networks:
+            - backend_net
+        environment:
+            KC_DB: mysql
+            KC_DB_URL: jdbc:mysql://backend-db/${MYSQL_DATABASE}
+            KC_DB_USERNAME: ${MYSQL_USER}
+            KC_DB_PASSWORD: ${MYSQL_PASSWORD}
+            KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+            KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASS}
+        depends_on:
+            - backend-db
+
+volumes:
+    db_vol:
+    server_vol:
+
+networks:
+  backend_net:
+    driver: bridge
